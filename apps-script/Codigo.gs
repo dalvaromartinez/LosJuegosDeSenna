@@ -39,7 +39,11 @@ function construirMarcador() {
     puntosPorPuesto[f[0]] = tabla;
   });
   const puntosPorBando = {};
-  juegos.getRange('I2:J4').getValues().filter((f) => f[0]).forEach((f) => { puntosPorBando[f[0]] = Number(f[1]) || 0; });
+  const puntosPorBando6 = {};
+  juegos.getRange('I2:K4').getValues().filter((f) => f[0]).forEach((f) => {
+    puntosPorBando[f[0]] = Number(f[1]) || 0;
+    puntosPorBando6[f[0]] = Number(f[2]) || 0;
+  });
 
   const partidas = [];
   JUEGOS_CON_MARCADOR.forEach((nombre) => {
@@ -84,7 +88,7 @@ function construirMarcador() {
 
   const pesoPosicion = Number(juegos.getRange('G7').getValue());   // «Peso posición» (liga de rendimiento)
   const minimoOficial = Number(juegos.getRange('G4').getValue());  // «Mínimo general» (oficial)
-  return { liga: ss.getName(), generado: new Date().toISOString(), jugadores, reglas: { puntosPorPuesto, puntosPorBando, modos: MODOS, pesoPosicion, minimoOficial }, partidas };
+  return { liga: ss.getName(), generado: new Date().toISOString(), jugadores, reglas: { puntosPorPuesto, puntosPorBando, puntosPorBando6, modos: MODOS, pesoPosicion, minimoOficial }, partidas };
 }
 
 function fecha(d) { return Utilities.formatDate(d, ZONA, 'yyyy-MM-dd'); }
