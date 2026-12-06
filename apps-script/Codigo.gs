@@ -32,7 +32,17 @@ function construirMarcador() {
   const jugadores = ss.getSheetByName('Jugadores').getRange('A2:A').getValues().flat().filter(String);
   const juegos = ss.getSheetByName('Juegos');
   const puntosPorPuesto = {};
-  juegos.getRange('A2:E101').getValues().filter((f) => f[0]).forEach((f) => {
+  const modos = { ...MODOS };
+  const rendimientoPorJuego = {};
+  const registros = {};
+  const opciones = juegos.getRange('L2:N101').getValues();
+  const codigos = { 'Mayor marcador': 'marcador', 'Menor marcador': 'menor', 'Solo ganador (mayor)': 'ganador_mayor', 'Solo ganador (menor)': 'ganador_menor' };
+  juegos.getRange('A2:E101').getValues().forEach((f, i) => {
+    if (!f[0]) return;
+    const [modo, rendimiento, registro] = opciones[i];
+    if (i >= 6 && codigos[modo]) modos[f[0]] = codigos[modo];
+    if (i >= 6) rendimientoPorJuego[f[0]] = rendimiento !== 'No';
+    registros[f[0]] = registro || f[0];
     const tabla = f.slice(1, 5).map((v) => (v === '' ? 0 : Number(v)));
     while (tabla.length && tabla[tabla.length - 1] === 0) tabla.pop();
     puntosPorPuesto[f[0]] = tabla;
@@ -46,7 +56,7 @@ function construirMarcador() {
 
   const partidas = [];
   Object.keys(puntosPorPuesto).filter((nombre) => nombre !== 'Bang!').forEach((nombre) => {
-    const hoja = ss.getSheetByName(nombre);
+    const hoja = ss.getSheetByName(registros[nombre]);
     if (!hoja) return;
     const valores = hoja.getDataRange().getValues();
     const cab = valores[0];
@@ -88,7 +98,7 @@ function construirMarcador() {
 
   const pesoPosicion = Number(juegos.getRange('G7').getValue());   // «Peso posición» (liga de rendimiento)
   const minimoOficial = Number(juegos.getRange('G4').getValue());  // «Mínimo general» (oficial)
-  return { liga: ss.getName(), generado: new Date().toISOString(), jugadores, reglas: { puntosPorPuesto, puntosPorBando, puntosPorBando6, modos: MODOS, pesoPosicion, minimoOficial }, partidas };
+  return { liga: ss.getName(), generado: new Date().toISOString(), jugadores, reglas: { puntosPorPuesto, puntosPorBando, puntosPorBando6, modos, rendimientoPorJuego, pesoPosicion, minimoOficial }, partidas };
 }
 
 function fecha(d) { return Utilities.formatDate(d, ZONA, 'yyyy-MM-dd'); }
