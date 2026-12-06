@@ -7,7 +7,7 @@
      Puntos según Juegos!B:E (1.º a 4.º); un puesto sin valor no da puntos.
    - Tute (modo «superviviente»): se anotan puntos de derrota (0–5). Gana quien tiene menos;
      solo el ganador puntúa (Juegos!B del Tute) y no hay 2.º ni 3.º.
-   - Bang!: cada ganador cobra los puntos de su bando (Juegos!I:J) y cuenta como victoria.
+   - Bang!: cada ganador cobra los puntos de su bando (Juegos!I:K) y cuenta como victoria.
    - Clasificación: suma de puntos; a igualdad, puesto compartido. En pantalla se desempata
      por victorias y después por el orden de la pestaña Jugadores.
 
@@ -33,7 +33,8 @@
 
   function resultado(p, reglas) {
     if (esBang(p)) {
-      const valor = Number(reglas.puntosPorBando?.[p.bando] ?? 0);
+      const tablaBando = participantes(p).length === 6 && reglas.puntosPorBando6 ? reglas.puntosPorBando6 : reglas.puntosPorBando;
+      const valor = Number(tablaBando?.[p.bando] ?? 0);
       return (p.participantes || []).map((nombre) => {
         const gana = p.ganadores.includes(nombre);
         return { nombre, marcador: null, puesto: gana ? 1 : null, puntos: gana ? valor : 0, gana };
