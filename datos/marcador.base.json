@@ -1,0 +1,32 @@
+{
+  "liga": "Los Juegos de la Senna",
+  "generado": "2026-12-06T10:00:00+01:00",
+  "origen": "Copia local de la hoja leída el 6/12/2026 (pestañas de juego, Bang! roles, Juegos y Jugadores). Solo campos propuestos para exhibición.",
+  "jugadores": ["Coque", "Digui", "Chema", "Andre", "Varo", "Wosky"],
+  "reglas": {
+    "puntosPorPuesto": {
+      "Terraforming Mars": [5, 3, 1, 0.5],
+      "Catan": [],
+      "Sagrada": [],
+      "Bang!": [1],
+      "Tute": [],
+      "Pocha": [3, 1, 0.5]
+    },
+    "puntosPorBando": { "Forajidos": 1, "Sheriff y ayudantes": 1, "Renegado": 2 },
+    "modos": { "Tute": "superviviente" },
+    "pesoPosicion": 0.5,
+    "minimoOficial": 10
+  },
+  "partidas": [
+    { "id": "Terraforming Mars#2", "juego": "Terraforming Mars", "fecha": "2026-12-05", "estado": "OK",
+      "marcadores": { "Coque": 72, "Digui": 52, "Chema": 57, "Andre": 71, "Varo": 56 } },
+    { "id": "Bang!#3", "juego": "Bang!", "fecha": "2026-12-05", "estado": "OK", "bando": "Forajidos",
+      "participantes": ["Coque", "Digui", "Chema", "Andre", "Varo"], "ganadores": ["Coque", "Chema"] },
+    { "id": "Bang!#4", "juego": "Bang!", "fecha": "2026-12-05", "estado": "OK", "bando": "Forajidos",
+      "participantes": ["Coque", "Digui", "Chema", "Andre", "Varo"], "ganadores": ["Digui", "Chema"] },
+    { "id": "Bang!#5", "juego": "Bang!", "fecha": "2026-12-05", "estado": "OK", "bando": "Forajidos",
+      "participantes": ["Coque", "Digui", "Chema", "Andre", "Varo"], "ganadores": ["Coque", "Andre"] },
+    { "id": "Pocha#2", "juego": "Pocha", "fecha": "2026-12-05", "estado": "OK",
+      "marcadores": { "Coque": 170, "Digui": 140, "Chema": 180, "Andre": 95, "Varo": 230 } }
+  ]
+}

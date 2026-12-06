@@ -76,4 +76,3 @@ Dura unos 19 s:
 6. Si cambia el liderato, la cámara se acerca a la cabeza, la corona viaja del líder anterior al nuevo y aparece un rótulo inferior. Después se muestra el resumen de movimientos.
 
 Con movimiento reducido se ve la tarjeta final quieta, la clasificación actualizada y un rótulo estático.
-

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060A13">
+<meta name="robots" content="noindex">
+<title>Los Juegos de la Senna · Marcador</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="app" class="app">
+  <div id="fondo" class="fondo" aria-hidden="true"><i class="haz h1"></i><i class="haz h2"></i><i class="haz h3"></i></div>
+
+  <div id="camara" class="camara">
+    <header class="cabecera">
+      <div class="marca">
+        <span class="marca-sello" aria-hidden="true">LJS</span>
+        <div class="marca-texto"><b>Los Juegos de la Senna</b><small id="subtitulo">Clasificación general</small></div>
+      </div>
+      <nav class="pestanas" aria-label="Vistas">
+        <button type="button" data-vista="marcador" aria-pressed="true">Marcador</button>
+        <button type="button" data-vista="rendimiento" aria-pressed="false" id="pestana-rend">Rendimiento</button>
+        <button type="button" data-vista="resultados" aria-pressed="false">Resultados</button>
+      </nav>
+      <div class="lado">
+        <p id="conexion" class="conexion" data-estado="conectando" role="status"><i aria-hidden="true"></i><span>Conectando…</span></p>
+        <div class="controles">
+          <button type="button" id="btn-movimiento" class="boton" aria-pressed="false" title="Movimiento reducido (M)">Movimiento</button>
+          <button type="button" id="btn-proyeccion" class="boton" title="Proyección a pantalla completa (F)">Proyectar</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section id="vista-marcador" class="vista vista-marcador" aria-labelledby="t-clasificacion">
+        <div class="panel panel-tabla">
+          <h2 id="t-clasificacion" class="rotulo">Clasificación <span id="en-curso" class="en-curso" hidden></span></h2>
+          <div class="tabla" role="table" aria-label="Clasificación">
+            <div class="fila fila-cabecera" role="row">
+              <span role="columnheader" class="c-puesto">Pos</span>
+              <span role="columnheader" class="c-mov"><span class="sr">Cambio</span></span>
+              <span role="columnheader" class="c-jugador">Jugador</span>
+              <span role="columnheader" class="c-num c-pj" title="Partidas jugadas">PJ</span>
+              <span role="columnheader" class="c-num c-v" title="Victorias">V</span>
+              <span role="columnheader" class="c-num c-pod" title="Podios (1.º, 2.º y 3.º)">Pod</span>
+              <span role="columnheader" class="c-pts">Puntos</span>
+            </div>
+            <div id="filas" class="filas" role="rowgroup"></div>
+          </div>
+        </div>
+        <aside class="lateral" aria-label="Partidas recientes">
+          <div class="panel">
+            <h2 class="rotulo">Última partida</h2>
+            <div id="ultima" class="ultima"></div>
+          </div>
+          <div class="panel">
+            <h2 class="rotulo" id="t-jornada">Jornada</h2>
+            <ol id="jornada" class="jornada"></ol>
+          </div>
+        </aside>
+      </section>
+
+      <section id="vista-rendimiento" class="vista vista-marcador vista-rend" aria-labelledby="t-rendimiento" hidden>
+        <div class="panel panel-tabla">
+          <h2 id="t-rendimiento" class="rotulo">Liga de rendimiento</h2>
+          <div class="tabla" role="table" aria-label="Clasificación de rendimiento">
+            <div class="fila fila-cabecera" role="row">
+              <span role="columnheader" class="c-puesto">Pos</span>
+              <span role="columnheader" class="c-mov"><span class="sr">Cambio</span></span>
+              <span role="columnheader" class="c-jugador">Jugador</span>
+              <span role="columnheader" class="c-num c-pj" title="Partidas evaluadas">Ev</span>
+              <span role="columnheader" class="c-num c-v" title="Media por partida evaluada">Media</span>
+              <span role="columnheader" class="c-num c-pod" title="Oficial: alcanza el mínimo general de partidas evaluadas">Of.</span>
+              <span role="columnheader" class="c-pts">Rend.</span>
+            </div>
+            <div id="filas-rend" class="filas" role="rowgroup"></div>
+          </div>
+        </div>
+        <aside class="lateral" aria-label="Rendimiento de la última partida">
+          <div class="panel">
+            <h2 class="rotulo">Última partida evaluada</h2>
+            <div id="ultima-rend" class="ultima"></div>
+          </div>
+          <div class="panel">
+            <h2 class="rotulo">Cómo se calcula</h2>
+            <div id="reglas-rend" class="reglas-rend"></div>
+          </div>
+        </aside>
+      </section>
+
+      <section id="vista-resultados" class="vista vista-resultados" aria-labelledby="t-resultados" hidden>
+        <h2 id="t-resultados" class="rotulo">Todos los resultados</h2>
+        <div id="resultados" class="resultados"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="ticker" aria-hidden="true"><div class="ticker-etiqueta">Resultados</div><div class="ticker-ventana"><div id="ticker" class="ticker-pista"></div></div></footer>
+
+  <div id="escena" class="escena" aria-live="polite" aria-atomic="true"></div>
+  <canvas id="chispas" class="chispas" aria-hidden="true"></canvas>
+</div>
+
+<script src="config.js"></script>
+<script src="puntuacion.js"></script>
+<script src="marcador.js"></script>
+</body>
+</html>
