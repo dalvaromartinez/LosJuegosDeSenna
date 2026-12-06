@@ -1,23 +1,51 @@
-// Alta de juegos normales. Ejecutar desde el menú de la hoja, nunca desde doGet.
+// Alta de juegos normales mediante menú o casilla P de Juegos. No se ejecuta desde doGet.
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('🐾 Liga Senna')
-    .addItem('Crear juego desde Juegos', 'crearJuegoSenna').addToUi();
+    .addItem('Crear juego desde Juegos', 'crearJuegoSenna')
+    .addItem('Activar creación desde móvil', 'activarAltaMovilSenna').addToUi();
+}
+function activarAltaMovilSenna() {
+  const ss=SpreadsheetApp.getActive(), cfg=ss.getSheetByName('Juegos');
+  if(cfg.getMaxColumns()<16)cfg.insertColumnsAfter(cfg.getMaxColumns(),16-cfg.getMaxColumns());
+  cfg.getRange('P1').setValue('Crear juego');
+  cfg.getRange('P8:P101').setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().setAllowInvalid(false).build());
+  cfg.getRange('P8:P101').setValue(false);
+  const existing=ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='altaMovilSenna' && t.getTriggerSourceId()===ss.getId());
+  if(!existing.length)ScriptApp.newTrigger('altaMovilSenna').forSpreadsheet(ss).onEdit().create();
+  SpreadsheetApp.getUi().alert('Creación móvil activada. Rellena Juegos y marca la casilla de la columna P.');
+}
+function altaMovilSenna(e) {
+  if(!e || !e.range || !e.source || e.range.getSheet().getName()!=='Juegos' || e.range.getColumn()!==16 || e.range.getNumRows()!==1 || e.range.getNumColumns()!==1 || e.value!=='TRUE')return;
+  const fila=e.range.getRow();
+  if(fila<8 || fila>101)return;
+  try { ejecutarAltaSenna(e.source,fila,true); }
+  catch(err) { console.error(err); }
 }
 function crearJuegoSenna() {
-  const ui = SpreadsheetApp.getUi(), ss = SpreadsheetApp.getActive();
-  const cfg = ss.getSheetByName('Juegos');
-  if (ss.getActiveSheet().getName() !== 'Juegos') { ui.alert('Selecciona la fila del juego en Juegos.'); return; }
-  const fila = ss.getActiveRange().getRow();
-  if (fila < 8 || fila > 101) { ui.alert('Usa una fila nueva entre 8 y 101.'); return; }
-  const [nombre,...puntos] = cfg.getRange(fila,1,1,5).getValues()[0];
-  const [modo, evaluar] = cfg.getRange(fila,12,1,2).getValues()[0];
-  const modos = ['Mayor marcador','Menor marcador','Solo ganador (mayor)','Solo ganador (menor)'];
-  if (typeof nombre !== 'string' || !nombre.trim() || nombre !== nombre.trim() || /[\[\]:*?\/\\'"]/.test(nombre) || nombre.length > 80 || ss.getSheetByName(nombre) || !modos.includes(modo) || !['Sí','No'].includes(evaluar) || puntos.some(p=>p!=='' && (typeof p!=='number'||p<0)) || !(puntos[0]>0)) { ui.alert('Revisa nombre único, puntos positivos de victoria, modo y rendimiento Sí/No. Evita caracteres especiales.'); return; }
-  if (cfg.getRange('A2:A101').getValues().flat().filter(x=>String(x).toLowerCase()===nombre.toLowerCase()).length!==1) { ui.alert('Nombre duplicado.'); return; }
-  if (modo.startsWith('Solo ganador') && puntos.slice(1).some(x=>Number(x)>0)) { ui.alert('Solo ganador: deja los demás puntos vacíos o a cero.'); return; }
-  if (ui.alert('Crear '+nombre+' con 166 filas de registro y ampliar clasificaciones. Haz antes una copia de seguridad de la hoja. ¿Continuar?',ui.ButtonSet.YES_NO)!==ui.Button.YES) return;
-  const lock=LockService.getDocumentLock(); lock.waitLock(30000);
+  const ui=SpreadsheetApp.getUi(),ss=SpreadsheetApp.getActive();
+  if(ss.getActiveSheet().getName()!=='Juegos'){ui.alert('Selecciona la fila del juego en Juegos.');return;}
+  const fila=ss.getActiveRange().getRow();
+  if(fila<8 || fila>101){ui.alert('Usa una fila nueva entre 8 y 101.');return;}
+  if(ui.alert('Crear juego y ampliar clasificaciones. Haz antes una copia de seguridad. ¿Continuar?',ui.ButtonSet.YES_NO)!==ui.Button.YES)return;
+  try { ejecutarAltaSenna(ss,fila,false);ui.alert('Juego creado. Comprueba las clasificaciones.'); }
+  catch(err){ui.alert(err.message);}
+}
+function ejecutarAltaSenna(ss,fila,desdeMovil) {
+  const cfg=ss.getSheetByName('Juegos'), lock=LockService.getDocumentLock();
+  lock.waitLock(30000);
+  let iniciado=false;
   try {
+    if(desdeMovil && cfg.getRange(fila,16).getValue()!==true)return;
+    const estado=cfg.getRange(fila,15).getValue();
+    if(estado==='Existente'||estado==='Especial')throw Error('El juego ya está registrado.');
+    if(String(estado).startsWith('REVISAR:')||estado==='En preparación')throw Error('Alta anterior incompleta. Revisa antes de reintentar.');
+    const [nombre,...puntos]=cfg.getRange(fila,1,1,5).getValues()[0];
+    const [modo,evaluar]=cfg.getRange(fila,12,1,2).getValues()[0];
+    const modos=['Mayor marcador','Menor marcador','Solo ganador (mayor)','Solo ganador (menor)'];
+    if(typeof nombre!=='string'||!nombre.trim()||nombre!==nombre.trim()||/[\[\]:*?\/\\'"]/.test(nombre)||nombre.length>80||ss.getSheetByName(nombre)||!modos.includes(modo)||!['Sí','No'].includes(evaluar)||puntos.some(p=>p!==''&&(typeof p!=='number'||!Number.isFinite(p)||p<0))||!(puntos[0]>0))throw Error('Revisa nombre único, puntos positivos de victoria, modo y rendimiento Sí/No.');
+    if(cfg.getRange('A2:A101').getValues().flat().filter(x=>String(x).toLowerCase()===nombre.toLowerCase()).length!==1)throw Error('Nombre duplicado.');
+    if(modo.startsWith('Solo ganador')&&puntos.slice(1).some(x=>Number(x)>0))throw Error('Solo ganador: deja los demás puntos vacíos o a cero.');
+    iniciado=true;
     cfg.getRange(fila,15).setValue('En preparación');
     const p=ss.getSheetByName('Partidas'), fin=p.getMaxRows(), n=166, inicio=fin+1, nuevoFin=fin+n;
     const h=ss.getSheetByName('Catan').copyTo(ss).setName(nombre);
@@ -67,11 +95,16 @@ function crearJuegoSenna() {
       const sh=ss.getSheetByName(t);
       if(t==='Historial de partidas' && sh.getMaxRows()<nuevoFin)sh.insertRowsAfter(sh.getMaxRows(),nuevoFin-sh.getMaxRows());
       const g=sh.getDataRange(), fs=g.getFormulas();
-      for(let i=0;i<fs.length;i++)for(let j=0;j<fs[i].length;j++){
-        const old=fs[i][j]; if(!old)continue;
-        const f=old.replace(pat,(m,a,b)=>Number(b)===fin?a+nuevoFin:m)
-          .replace(/,--\(Partidas!\$B\$2:\$B\$\d+="Terraforming Mars"\)/g,'');
-        if(f!==old)sh.getRange(i+1,j+1).setFormula(f);
+      // Escribir tramos contiguos de fórmulas, sin pisar valores manuales.
+      for(let j=0;j<(fs[0]||[]).length;j++){
+        let inicioTramo=-1, tramo=[];
+        const guardar=()=>{if(tramo.length)sh.getRange(inicioTramo+1,j+1,tramo.length,1).setFormulas(tramo);inicioTramo=-1;tramo=[];};
+        for(let i=0;i<fs.length;i++){
+          const old=fs[i][j];
+          const f=old?old.replace(pat,(m,a,b)=>Number(b)===fin?a+nuevoFin:m).replace(/,--\(Partidas!\$B\$2:\$B\$\d+="Terraforming Mars"\)/g,''):old;
+          if(f!==old){if(inicioTramo<0)inicioTramo=i;tramo.push([f]);}else guardar();
+        }
+        guardar();
       }
     }
     const rend=ss.getSheetByName('Ranking rendimiento'), jornada=ss.getSheetByName('Ranking de jornada'), resumen=ss.getSheetByName('Resumen de jornada'), pj=ss.getSheetByName('Rendimiento por juego');
@@ -89,7 +122,11 @@ function crearJuegoSenna() {
     ss.getSheetByName('Por juego').getRange('B1').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInRange(cfg.getRange('A2:A101'),true).setAllowInvalid(false).build());
     cfg.getRange(fila,14,1,2).setValues([[nombre,'Existente']]);
     SpreadsheetApp.flush();CacheService.getScriptCache().remove('marcador');
-    ui.alert('Juego creado. Comprueba los rankings y registra una partida de prueba en una copia antes de usarlo.');
-  } catch(e) { cfg.getRange(fila,15).setValue('REVISAR: '+e.message); throw e; }
-  finally {lock.releaseLock();}
+  } catch(e) {
+    const estado=String(cfg.getRange(fila,15).getValue());
+    if(iniciado)cfg.getRange(fila,15).setValue('REVISAR: '+e.message);
+    else if(!['Existente','Especial','En preparación'].includes(estado)&&!estado.startsWith('REVISAR:'))cfg.getRange(fila,15).setValue('Error: '+e.message);
+    throw e;
+  } finally {try {if(cfg.getMaxColumns()>=16)cfg.getRange(fila,16).setValue(false);}finally{lock.releaseLock();}}
+
 }
