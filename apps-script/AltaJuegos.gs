@@ -84,7 +84,7 @@ function ejecutarAltaSenna(ss,fila,desdeMovil) {
       juego.push(['=IF(B'+a+'="","",'+b+')','=IF(B'+a+'="","",IF(Partidas!R'+b+'="OK","OK","REVISAR"))',...scores,'=IF(B'+a+'="","",'+bolsa+')']);
     }
     p.insertRowsAfter(fin,n);
-    p.getRange(inicio,1,n,19).setValues(central);
+    p.getRange(inicio,1,n,19).clearDataValidations().setValues(central);
     p.getRange(inicio,1,n,1).setNumberFormat('dd/mm/yyyy');
     h.getRange(2,1,n,1).setFormulas(juego.map(x=>[x[0]]));
     h.getRange(2,13,n,8).setFormulas(juego.map(x=>x.slice(1)));
