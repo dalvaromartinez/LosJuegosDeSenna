@@ -1,9 +1,7 @@
 /* Configuración del marcador. Solo este archivo cambia entre la vista previa y GitHub Pages. */
 window.MARCADOR_CONFIG = {
-  /* Vista previa: copia local de la hoja. En GitHub Pages se sustituirá por la URL del
-     servicio de Apps Script propuesto (apps-script/Codigo.gs), que solo entrega los campos
-     autorizados. Hasta acordar los campos no hay ninguna URL pública configurada. */
-  fuente: { url: 'datos/marcador.json' },
+  /* Fuente en directo de Google Sheets, servida por Apps Script. */
+  fuente: { url: 'https://script.google.com/macros/s/AKfycby5MjitcAptu-vbO8UqwuGu19L8Wju3U4qrGoDtkCKiGyelKyELf86MLMNSOMAAryu73Q/exec' },
 
   /* Cada cuánto se consulta la fuente con la página abierta. */
   intervaloMs: 4000,
