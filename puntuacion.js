@@ -29,6 +29,8 @@
 
   const esBang = (p) => Array.isArray(p.ganadores) && typeof p.bando === 'string';
   const modo = (p, reglas) => reglas.modos?.[p.juego] || 'marcador';
+  const menor = (p, reglas) => ['menor', 'ganador_menor'].includes(modo(p, reglas));
+  const soloGanador = (p, reglas) => ['ganador_mayor', 'ganador_menor'].includes(modo(p, reglas));
   const entradas = (p) => Object.entries(p.marcadores || {}).filter(([, s]) => typeof s === 'number' && isFinite(s));
 
   function resultado(p, reglas) {
@@ -50,15 +52,17 @@
       }).sort((a, b) => a.marcador - b.marcador);
     }
     return ent.map(([nombre, marcador]) => {
-      const puesto = ent.filter(([, otro]) => otro > marcador).length + 1;
-      return { nombre, marcador, puesto, puntos: Number(tabla[puesto - 1] ?? 0) || 0, gana: puesto === 1 };
-    }).sort((a, b) => a.puesto - b.puesto || b.marcador - a.marcador);
+      const puesto = ent.filter(([, otro]) => menor(p, reglas) ? otro < marcador : otro > marcador).length + 1;
+      const cuenta = !soloGanador(p, reglas) || puesto === 1;
+      return { nombre, marcador, puesto: cuenta ? puesto : null, puntos: cuenta ? Number(tabla[puesto - 1] ?? 0) || 0 : 0, gana: puesto === 1 };
+    }).sort((a, b) => (a.puesto ?? Infinity) - (b.puesto ?? Infinity) || (menor(p, reglas) ? a.marcador - b.marcador : b.marcador - a.marcador));
   }
 
   /* Rendimiento por jugador en una partida, o null si la partida no se evalúa. */
   function rendimiento(p, reglas) {
-    if (esBang(p)) return null;
+    if (esBang(p) || reglas.rendimientoPorJuego?.[p.juego] === false) return null;
     const tabla = (reglas.puntosPorPuesto?.[p.juego] || []).map((v) => Number(v) || 0);
+    if (soloGanador(p, reglas)) tabla.splice(1);
     const peso = Number(reglas.pesoPosicion ?? 0.5);
     const ent = entradas(p);
     const N = ent.length;
@@ -77,15 +81,16 @@
     const bolsa = tabla.slice(0, 4).reduce((a, v) => a + v, 0);
     if (!(bolsa > 0)) return null;
     const disponibles = tabla.slice(0, Math.min(N, 4)).reduce((a, v) => a + v, 0);
-    const m = Math.min(0, ...ent.map(([, s]) => s));
-    const denS = suma - N * m;
+    const signo = menor(p, reglas) ? -1 : 1;
+    const m = Math.min(0, ...ent.map(([, s]) => signo * s));
+    const denS = signo * suma - N * m;
     for (const [n, s] of ent) {
-      const puesto = ent.filter(([, o]) => o > s).length + 1;
+      const puesto = ent.filter(([, o]) => signo * o > signo * s).length + 1;
       const empatados = ent.filter(([, o]) => o === s).length;
       let ocupados = 0;
       for (let k = puesto; k < puesto + empatados && k <= 4; k++) ocupados += tabla[k - 1] || 0;
       const cuotaPuesto = disponibles ? ocupados / empatados / disponibles : 1 / N;
-      const cuotaMarcador = denS === 0 ? 1 / N : (s - m) / denS;
+      const cuotaMarcador = denS === 0 ? 1 / N : (signo * s - m) / denS;
       out.set(n, bolsa * (peso * cuotaPuesto + (1 - peso) * cuotaMarcador));
     }
     return out;
