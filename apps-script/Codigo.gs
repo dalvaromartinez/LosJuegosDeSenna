@@ -12,7 +12,6 @@
  * NO entrega: roles de Bang!, invitados ni notas. El rendimiento lo recalcula la web con
  * las mismas reglas (peso de posición y mínimo oficial salen de Juegos!G7 y G4).
  */
-const JUEGOS_CON_MARCADOR = ['Terraforming Mars', 'Catan', 'Sagrada', 'Pocha', 'Tute'];
 const HOJA_BANG = 'Bang! roles';
 const ZONA = 'Europe/Madrid';
 const SEGUNDOS_CACHE = 3; // varias pantallas abiertas comparten la misma lectura
@@ -46,7 +45,7 @@ function construirMarcador() {
   });
 
   const partidas = [];
-  JUEGOS_CON_MARCADOR.forEach((nombre) => {
+  Object.keys(puntosPorPuesto).filter((nombre) => nombre !== 'Bang!').forEach((nombre) => {
     const hoja = ss.getSheetByName(nombre);
     if (!hoja) return;
     const valores = hoja.getDataRange().getValues();
@@ -54,6 +53,7 @@ function construirMarcador() {
     const col = (t) => cab.indexOf(t);
     const cFecha = col('Fecha'), cEstado = col('Estado'), cCerrada = col('Cerrada');
     const cJug = jugadores.map((j) => [j, col(j)]).filter(([, c]) => c >= 0);
+    if (cFecha < 0 || cEstado < 0 || cJug.length < 2) return;
     for (let i = 1; i < valores.length; i++) {
       const f = valores[i];
       if (!(f[cFecha] instanceof Date)) continue;
