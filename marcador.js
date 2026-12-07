@@ -16,6 +16,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const app = $('#app'), camara = $('#camara'), fondo = $('#fondo'), filas = $('#filas');
   const escena = $('#escena'), lienzo = $('#chispas'), conexion = $('#conexion');
+  let CEL = null; // celebraciones por partida y cierre de jornada (celebraciones.js)
   const COLORES = ['#FFB547', '#4EA8FF', '#3DDC97', '#FF6B8B', '#B57CFF', '#5CE1E6', '#C7F464', '#FF8A5B'];
   const CORONA = '<svg class="corona" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 18h18l1-11-5.5 4L12 4 7.5 11 2 7l1 11Zm0 2h18v2H3z"/></svg>';
 
@@ -135,12 +136,14 @@
     pintarEnCurso(enCurso);
     if (!S.ocupado) pintarTodo();
     siguiente();
+    CEL.actualizar();
   }
 
   function encolar(p) { S.encoladas.add(p.id); S.cola.push(p.id); }
 
   async function siguiente() {
-    if (S.ocupado || !S.cola.length) return;
+    /* Con la jornada cerrada (secuencia o tablas) las partidas nuevas esperan a que se reabra. */
+    if (S.ocupado || !S.cola.length || CEL.bloquea()) return;
     const id = S.cola.shift();
     const p = S.datos.partidas.find((x) => x.id === id);
     if (!p || !P.valida(p, S.datos.reglas)) { S.encoladas.delete(id); return siguiente(); }
@@ -161,6 +164,7 @@
     S.ultimaId = id; guardar('ultimaId', id);
     S.ocupado = false;
     pintarTodo(true);
+    CEL.actualizar();
     setTimeout(siguiente, 700);
   }
 
@@ -537,7 +541,10 @@
       estallido(b.x, b.y, ['#FFC83D', '#FFE9A8', '#FF9F1C', color(res[i].nombre)], 60, 1.1);
     }
     lineasT.forEach((l) => animar(l.querySelector('.l-puntos'), [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'none' }], { duration: 350, delay: 250 }));
-    await esperar(1500);
+    await esperar(900);
+    /* 3b · Foto de victoria de quien gana. */
+    await CEL.victoria(p, res);
+    await esperar(300);
 
     /* 4 · Los puntos viajan a su fila (elemento compartido: cada ficha conserva color e identidad). */
     lista.forEach((n) => animar(n, [{ transform: getComputedStyle(n).transform }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.65,0,.25,1)' }));
@@ -645,6 +652,9 @@
     await esperar(3200);
     const t = escena.querySelector('.tercio');
     await animar(t, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 100%)' }], { duration: 450 });
+    t.remove();
+    /* 7 · Remate: foto triste de quien queda último. */
+    await CEL.ultimo(p);
     limpiarEscena();
   }
 
@@ -654,13 +664,16 @@
     const tarjeta = crearTarjeta(p, L);
     tarjeta.querySelector('.sello').style.opacity = 1;
     escena.appendChild(tarjeta);
-    await esperar(4500);
+    await esperar(4000);
+    await CEL.victoria(p, res);
     escena.innerHTML = '';
     pintarTabla(despues, mov, L);
     pintarUltima([...mostradas(), p], L);
     const lideres = despues.filter((e) => e.puesto === 1).map((e) => e.nombre);
     tercio('Clasificación', `Líder: ${lideres.join(' / ')} · ${resumenMovimientos(mov)}`);
     await esperar(4500);
+    escena.innerHTML = '';
+    await CEL.ultimo(p);
     limpiarEscena();
   }
 
@@ -720,8 +733,13 @@
     else if (k === 'escape' && proy() && q.has('proyeccion')) proyeccion(false);
   });
 
+  CEL = window.Celebraciones({
+    S, P, $, esc, fmt, fecha, reducido, proy, animar, esperar, estallido, ajustarLienzo, color, iniciales, mostradas, clasif, caja, contar, porLlegada,
+    CAMPOS, app, escena, reanudar: () => siguiente()
+  });
+
   /* Herramienta de prueba: window.marcadorPrueba expone el estado para verificaciones. */
-  window.marcadorPrueba = { estado: S, clasif: () => clasif(mostradas()), clasifRend: () => LIGAS.rendimiento.clasif(mostradas()), mostrarVista, repetirUltima };
+  window.marcadorPrueba = { estado: S, clasif: () => clasif(mostradas()), clasifRend: () => LIGAS.rendimiento.clasif(mostradas()), mostrarVista, repetirUltima, cierre: CEL };
 
   /* ---------- Arranque ---------- */
   if (q.has('proyeccion')) proyeccion(true);

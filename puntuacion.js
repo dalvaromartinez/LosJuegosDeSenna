@@ -117,6 +117,20 @@
 
   const evaluable = (p, reglas) => rendimiento(p, reglas) !== null;
 
+  /* Quién queda último en el resultado oficial de la partida (varios si empatan).
+     Bang! solo identifica el bando ganador: sin último. Tute Cabrón: el 1.º eliminado.
+     Juegos con marcador: el peor marcador según el sentido del juego (mayor gana, menor gana o superviviente). */
+  function ultimos(p, reglas) {
+    if (esBang(p)) return [];
+    if (p.participantesTute) return p.eliminadosTute?.length ? [p.eliminadosTute[0]] : [];
+    const ent = entradas(p);
+    if (ent.length < 2) return [];
+    const peorEsMayor = menor(p, reglas) || modo(p, reglas) === 'superviviente';
+    const peor = (peorEsMayor ? Math.max : Math.min)(...ent.map(([, s]) => s));
+    const lista = ent.filter(([, s]) => s === peor).map(([n]) => n);
+    return lista.length === ent.length ? [] : lista; // todos empatados: no hay último
+  }
+
   function participantes(p) {
     return p.participantesTute ?? (esBang(p) ? (p.participantes || []) : entradas(p).map(([n]) => n));
   }
@@ -176,6 +190,5 @@
     return lista;
   }
 
-  global.Puntuacion = { esBang, resultado, rendimiento, evaluable, participantes, valida, clasificacion, clasificacionRendimiento };
+  global.Puntuacion = { esBang, esInvitado, resultado, rendimiento, evaluable, ultimos, participantes, valida, clasificacion, clasificacionRendimiento };
 })(typeof window !== 'undefined' ? window : globalThis);
-
