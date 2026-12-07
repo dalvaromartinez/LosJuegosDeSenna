@@ -31,9 +31,28 @@
   const modo = (p, reglas) => reglas.modos?.[p.juego] || 'marcador';
   const menor = (p, reglas) => ['menor', 'ganador_menor'].includes(modo(p, reglas));
   const soloGanador = (p, reglas) => ['ganador_mayor', 'ganador_menor'].includes(modo(p, reglas));
-  const entradas = (p) => Object.entries(p.marcadores || {}).filter(([, s]) => typeof s === 'number' && isFinite(s));
+  const entradas = (p) => Object.entries({ ...p.marcadores, ...p.invitados })
+    .filter(([, s]) => typeof s === 'number' && Number.isFinite(s));
+  const esInvitado = (p, nombre) => Object.hasOwn(p.invitados || {}, nombre);
+
+  function premioMesa(p, reglas) {
+    const mesas = reglas.premiosPorMesa?.[p.juego];
+    return mesas ? mesas[participantes(p).length] ?? mesas['*'] ?? null : undefined;
+  }
+
+  function puntosPuesto(p, reglas) {
+    const premio = premioMesa(p, reglas);
+    return premio === undefined ? reglas.puntosPorPuesto?.[p.juego] || [] : premio?.puestos || [];
+  }
 
   function resultado(p, reglas) {
+    if (p.participantesTute) {
+      const premio = premioMesa(p, reglas)?.porGanador ?? 0;
+      return participantes(p).map((nombre) => {
+        const gana = p.ganadoresTute.includes(nombre);
+        return { nombre, marcador: p.marcadores[nombre] ?? null, puesto: gana ? 1 : null, puntos: gana ? premio : 0, gana };
+      });
+    }
     if (esBang(p)) {
       const tablaBando = participantes(p).length === 6 && reglas.puntosPorBando6 ? reglas.puntosPorBando6 : reglas.puntosPorBando;
       const valor = Number(tablaBando?.[p.bando] ?? 0);
@@ -42,7 +61,7 @@
         return { nombre, marcador: null, puesto: gana ? 1 : null, puntos: gana ? valor : 0, gana };
       }).sort((a, b) => Number(b.gana) - Number(a.gana));
     }
-    const tabla = reglas.puntosPorPuesto?.[p.juego] || [];
+    const tabla = puntosPuesto(p, reglas);
     const ent = entradas(p);
     if (modo(p, reglas) === 'superviviente') {
       const min = Math.min(...ent.map(([, s]) => s));
@@ -60,8 +79,8 @@
 
   /* Rendimiento por jugador en una partida, o null si la partida no se evalúa. */
   function rendimiento(p, reglas) {
-    if (esBang(p) || reglas.rendimientoPorJuego?.[p.juego] === false) return null;
-    const tabla = (reglas.puntosPorPuesto?.[p.juego] || []).map((v) => Number(v) || 0);
+    if (esBang(p) || p.participantesTute || reglas.rendimientoPorJuego?.[p.juego] === false) return null;
+    const tabla = puntosPuesto(p, reglas).map((v) => Number(v) || 0);
     if (soloGanador(p, reglas)) tabla.splice(1);
     const peso = Number(reglas.pesoPosicion ?? 0.5);
     const ent = entradas(p);
@@ -78,9 +97,9 @@
       for (const [n, s] of ent) out.set(n, bolsa * (peso * (s === min ? 1 / nMin : 0) + (1 - peso) * (den ? (5 - s) / den : 1 / N)));
       return out;
     }
-    const bolsa = tabla.slice(0, 4).reduce((a, v) => a + v, 0);
+    const bolsa = tabla.slice(0, N).reduce((a, v) => a + v, 0);
     if (!(bolsa > 0)) return null;
-    const disponibles = tabla.slice(0, Math.min(N, 4)).reduce((a, v) => a + v, 0);
+    const disponibles = tabla.slice(0, N).reduce((a, v) => a + v, 0);
     const signo = menor(p, reglas) ? -1 : 1;
     const m = Math.min(0, ...ent.map(([, s]) => signo * s));
     const denS = signo * suma - N * m;
@@ -88,7 +107,7 @@
       const puesto = ent.filter(([, o]) => signo * o > signo * s).length + 1;
       const empatados = ent.filter(([, o]) => o === s).length;
       let ocupados = 0;
-      for (let k = puesto; k < puesto + empatados && k <= 4; k++) ocupados += tabla[k - 1] || 0;
+      for (let k = puesto; k < puesto + empatados && k <= Math.min(N, tabla.length); k++) ocupados += tabla[k - 1] || 0;
       const cuotaPuesto = disponibles ? ocupados / empatados / disponibles : 1 / N;
       const cuotaMarcador = denS === 0 ? 1 / N : (signo * s - m) / denS;
       out.set(n, bolsa * (peso * cuotaPuesto + (1 - peso) * cuotaMarcador));
@@ -99,7 +118,7 @@
   const evaluable = (p, reglas) => rendimiento(p, reglas) !== null;
 
   function participantes(p) {
-    return esBang(p) ? (p.participantes || []) : entradas(p).map(([n]) => n);
+    return p.participantesTute ?? (esBang(p) ? (p.participantes || []) : entradas(p).map(([n]) => n));
   }
 
   /* Mismos requisitos que la columna Estado = "OK" de la hoja, más un juego conocido. */
@@ -121,6 +140,7 @@
     const tabla = new Map((jugadores || []).map((nombre, orden) => [nombre, nuevo(nombre, orden)]));
     for (const p of partidas) {
       for (const r of resultado(p, reglas)) {
+        if (esInvitado(p, r.nombre)) continue;
         if (!tabla.has(r.nombre)) tabla.set(r.nombre, nuevo(r.nombre, tabla.size));
         const e = tabla.get(r.nombre);
         e.partidas += 1;
@@ -140,6 +160,7 @@
       const r = rendimiento(p, reglas);
       if (!r) continue;
       for (const [nombre, valor] of r) {
+        if (esInvitado(p, nombre)) continue;
         if (!tabla.has(nombre)) tabla.set(nombre, nuevo(nombre, tabla.size));
         const e = tabla.get(nombre);
         e.partidas += 1;
@@ -157,3 +178,4 @@
 
   global.Puntuacion = { esBang, resultado, rendimiento, evaluable, participantes, valida, clasificacion, clasificacionRendimiento };
 })(typeof window !== 'undefined' ? window : globalThis);
+
