@@ -91,7 +91,7 @@
   const ligaDeVista = () => (vistaActual() === 'rendimiento' && CAMPOS.rendimiento ? LIGAS.rendimiento : LIGAS.resultados);
   function porLlegada(lista) {
     return lista.map((p, i) => ({ p, i })).sort((a, b) =>
-      String(a.p.fecha).localeCompare(String(b.p.fecha)) || (S.llegadas.get(a.p.id) || 0) - (S.llegadas.get(b.p.id) || 0) || a.i - b.i).map((x) => x.p);
+      String(a.p.fecha).localeCompare(String(b.p.fecha)) || (a.p.hora || '').localeCompare(b.p.hora || '') || (S.llegadas.get(a.p.id) || 0) - (S.llegadas.get(b.p.id) || 0) || a.i - b.i).map((x) => x.p);
   }
 
   /* ---------- Lectura de la fuente ---------- */
