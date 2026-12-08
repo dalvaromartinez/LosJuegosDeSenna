@@ -93,6 +93,8 @@
       c.remove();
     }
 
+    const DURACION_FOTOS_MS = 9000;
+
     /* Foto de victoria de quien gana (o de quienes empatan en cabeza / ganan en equipo). */
     async function victoria(p, res) {
       const gan = res.filter((r) => r.gana).map((r) => r.nombre);
@@ -110,7 +112,7 @@
             ${v ? `<img src="${esc(v)}" alt="${esc(etiqueta(n))} gana" onerror="this.parentNode.classList.add('sin-foto');this.remove()">` : ''}
             ${retratoHTML(n, 'cel-alt')}<figcaption>${esc(etiqueta(n))}</figcaption></figure>`;
         }).join('')}</div>`;
-      if (reducido()) { await esperar(2600); c.remove(); return; }
+      if (reducido()) { await esperar(DURACION_FOTOS_MS); c.remove(); return; }
       ajustarLienzo();
       animar(c.querySelector('.cel-velo'), [{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
       animar(c.querySelector('.cel-flash'), [{ opacity: 0 }, { opacity: .85, offset: .15 }, { opacity: 0 }], { duration: 700 });
@@ -123,12 +125,12 @@
         const b = caja(f);
         estallido(b.x + b.w / 2, b.y + b.h * .35, [...ORO, f.style.getPropertyValue('--color')], 70, 1.3);
       }
-      fotos.forEach((f) => animar(f, [{ transform: 'scale(1)' }, { transform: 'scale(1.035)' }], { duration: 2600, easing: 'linear' }));
-      await esperar(2700);
+      fotos.forEach((f) => animar(f, [{ transform: 'scale(1)' }, { transform: 'scale(1.035)' }], { duration: DURACION_FOTOS_MS, easing: 'linear' }));
+      await esperar(DURACION_FOTOS_MS);
       await salirCapa(c);
     }
 
-    /* Remate de unos dos segundos: la foto triste de quien queda último (juntos si empatan). */
+    /* Foto triste de quien queda último (juntos si empatan). */
     async function ultimo(p) {
       const lista = P.ultimos(p, S.datos.reglas);
       if (!lista.length) return;
@@ -137,15 +139,15 @@
       c.innerHTML = `<div class="cel-velo frio"></div>
         <div class="cel-kicker frio"><span>${lista.length > 1 ? 'Últimos' : 'Último'}</span><b>${esc(p.juego)}</b></div>
         <div class="cel-tristes">${lista.map((n, i) => `<figure class="triste" style="--color:${color(n)};--giro:${i % 2 ? 3 : -3}deg">${fotoTriste(n)}<figcaption>${esc(etiqueta(n))}</figcaption></figure>`).join('')}</div>`;
-      if (reducido()) { await esperar(2200); c.remove(); return; }
+      if (reducido()) { await esperar(DURACION_FOTOS_MS); c.remove(); return; }
       animar(c.querySelector('.cel-velo'), [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
       animar(c.querySelector('.cel-kicker'), [{ opacity: 0, transform: 'translateY(-.6em)' }, { opacity: 1, transform: 'none' }], { duration: 350 });
-      c.querySelectorAll('.triste').forEach((f, i) => animar(f, [
+      await Promise.all([...c.querySelectorAll('.triste')].map((f, i) => animar(f, [
         { transform: 'translateY(-120vh) rotate(var(--giro))' },
         { transform: 'translateY(4%) rotate(var(--giro))', offset: .7 },
         { transform: 'translateY(-1.5%) rotate(var(--giro))', offset: .85 },
-        { transform: 'translateY(0) rotate(var(--giro))' }], { duration: 650, delay: i * 120, easing: 'cubic-bezier(.5,0,.6,1)' }));
-      await esperar(2100);
+        { transform: 'translateY(0) rotate(var(--giro))' }], { duration: 650, delay: i * 120, easing: 'cubic-bezier(.5,0,.6,1)' })));
+      await esperar(DURACION_FOTOS_MS);
       await salirCapa(c);
     }
 
@@ -533,7 +535,7 @@
         <p class="c-redoble" aria-hidden="true"><i></i><i></i><i></i></p>
         <div class="cel-tristes grande">${lista.map((n, i) => `<figure class="triste" style="--color:${color(n)};--giro:${i % 2 ? 4 : -4}deg">${fotoTriste(n)}<figcaption>${esc(etiqueta(n))}<small>${fmt(d.cuadro[i].puntos)} pts</small></figcaption></figure>`).join('')}</div></div>`;
       const tristes = [...escenario.querySelectorAll('.triste')];
-      if (reducido()) { await pausa(vivo, 4200); return; }
+      if (reducido()) { await pausa(vivo, DURACION_FOTOS_MS); return; }
       tristes.forEach((t) => { t.style.opacity = 0; });
       await entrarCabecera(vivo);
       /* Pausa cómica: redoble de tres puntos antes de enseñar la foto. */
@@ -543,12 +545,12 @@
       }
       await pausa(vivo, 450);
       animar(escenario.querySelector('.c-redoble'), [{ opacity: 1 }, { opacity: 0 }], { duration: 250 });
-      tristes.forEach((t, i) => { t.style.opacity = ''; animar(t, [
+      await Promise.all(tristes.map((t, i) => { t.style.opacity = ''; return animar(t, [
         { transform: 'translateY(-110vh) rotate(var(--giro))' },
         { transform: 'translateY(3%) rotate(var(--giro))', offset: .72 },
         { transform: 'translateY(-1.2%) rotate(calc(var(--giro) * -.5))', offset: .86 },
-        { transform: 'translateY(0) rotate(var(--giro))' }], { duration: 800, delay: i * 150, easing: 'cubic-bezier(.5,0,.6,1)' }); });
-      await pausa(vivo, 4200);
+        { transform: 'translateY(0) rotate(var(--giro))' }], { duration: 800, delay: i * 150, easing: 'cubic-bezier(.5,0,.6,1)' }); }));
+      await pausa(vivo, DURACION_FOTOS_MS);
     }
 
     /* ---------- 6 · Tablas finales: fijas hasta que se desmarque la casilla ---------- */
